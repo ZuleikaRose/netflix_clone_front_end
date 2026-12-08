@@ -9,10 +9,12 @@ import { registerServiceWorker } from './lib/pwa.js'
 import { AccessibilityProvider } from './state/AccessibilityProvider.jsx'
 import { AuthProvider } from './state/AuthProvider.jsx'
 import { CatalogProvider } from './state/CatalogProvider.jsx'
+import { HreflangLinks } from './components/HreflangLinks.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      <HreflangLinks />
       <CatalogProvider>
         <AuthProvider>
           <AccessibilityProvider>
