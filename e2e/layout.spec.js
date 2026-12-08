@@ -60,8 +60,8 @@ test('keyboard focus is visible and follows a logical order on Home', async ({ p
   // Wide screens (the desktop project) have the tabs in the top bar, between the logo and the icons
   const wide = page.viewportSize().width >= 1024
   expect(order).toEqual(wide
-    ? ['Home', 'Home', 'Games', 'New & Upcoming', 'My App']
-    : ['Home', 'Accessibility menu', 'Search', 'Notifications', 'My App profile'])
+    ? ['NetBox, home', 'Home', 'Games', 'New & Upcoming', 'My App']
+    : ['NetBox, home', 'Accessibility menu', 'Search', 'Notifications', 'My App profile'])
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)
   expect(outline).toBe('solid')
 })
