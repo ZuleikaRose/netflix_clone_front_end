@@ -121,7 +121,7 @@ export function Home() {
       {/* Wide screens have these in the top bar (Layout) */}
       {!wide && (
         <header className="topbar">
-          <Link to="/" className="brand" aria-label={t('Home')}><Logo size={34} /></Link>
+          <Link to="/" className="brand" aria-label={t('NetBox, home')}><Logo size={34} /></Link>
           <div className="top-actions">
             <AccessibilityButton />
             <Link to="/search" className="icon-button" aria-label={t('Search')}><Icon name="search" /></Link>
