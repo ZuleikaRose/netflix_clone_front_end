@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/:page(login|signup|logout|forgot-password|reset-password|profiles|notifications|history|year-in-review|lists|downloads|my-netbox|my-netflix|watchlist|favorites|account|support-dashboard)",
+      "destination": "/noindex.html"
+    },
+    {
+      "source": "/:section(shared|party|lists)/:rest*",
+      "destination": "/noindex.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
