@@ -27,7 +27,7 @@ export function PageHeader({ title, back = false }) {
     <header className="page-header">
       {back
         ? <button className="icon-button" aria-label={t('Go back')} onClick={() => navigate(-1)}><Icon name="back" /></button>
-        : <Link to="/" className="brand" aria-label={t('Home')}><Logo size={30} /></Link>}
+        : <Link to="/" className="brand" aria-label={t('NetBox, home')}><Logo size={30} /></Link>}
       <h1>{title}</h1>
       <div className="header-actions">
         <AccessibilityButton />

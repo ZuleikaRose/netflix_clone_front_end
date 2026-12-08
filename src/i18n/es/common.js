@@ -3,6 +3,8 @@
 export default {
   // Navigation and places
   'Home': 'Inicio',
+  'NetBox, home': 'NetBox, inicio',
+  'Artwork for {title}': 'Imagen de {title}',
   'Games': 'Juegos',
   'New & Upcoming': 'Novedades',
   'My App': 'Mi app',

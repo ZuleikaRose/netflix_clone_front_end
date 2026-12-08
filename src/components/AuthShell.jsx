@@ -12,7 +12,7 @@ export function AuthShell({ title, children }) {
     <main className="app-shell">
       <div className="phone auth">
         <header className="auth-header">
-          <Link to="/" className="brand" aria-label={t('Home')}><Logo size={40} /></Link>
+          <Link to="/" className="brand" aria-label={t('NetBox, home')}><Logo size={40} /></Link>
           <AccessibilityButton />
         </header>
         <div className="auth-body page">

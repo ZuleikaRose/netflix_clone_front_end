@@ -55,7 +55,7 @@ export function Layout() {
             title and back button) */}
         {wide && (
           <header className="site-bar">
-            <Link to="/" className="brand" aria-label={t('Home')}><Logo size={34} /></Link>
+            <Link to="/" className="brand" aria-label={t('NetBox, home')}><Logo size={34} /></Link>
             <nav className="site-nav" aria-label={t('Main navigation')}>
               <NavLinks isTabActive={isTabActive} />
             </nav>

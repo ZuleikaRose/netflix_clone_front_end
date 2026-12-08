@@ -3,8 +3,10 @@ import { usePreview } from './usePreview.js'
 import { useT } from '../state/useT.js'
 
 // Artwork and play/pause toggle for a title preview; state comes from usePreview
+// The banner's picture: its alt names the title it shows (the hero and title pages' banners).
 export function PreviewArt({ title, preview }) {
-  return <img src={title.image} alt="" className={preview.playing ? 'preview-art previewing' : 'preview-art'} style={{ filter: title.tint }} />
+  const t = useT()
+  return <img src={title.image} alt={t('Artwork for {title}', { title: title.title })} className={preview.playing ? 'preview-art previewing' : 'preview-art'} style={{ filter: title.tint }} />
 }
 
 export function PreviewToggle({ title, preview, className = '' }) {
