@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build",
   "rewrites": [
     {
       "source": "/:page(login|signup|logout|forgot-password|reset-password|profiles|notifications|history|year-in-review|lists|downloads|my-netbox|my-netflix|watchlist|favorites|account|support-dashboard)",
