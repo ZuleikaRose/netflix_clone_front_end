@@ -341,6 +341,13 @@ test.describe('TMDB titles in What should I watch?', () => {
 
     await ask('A drama series')
     await expect(section.getByRole('link', { name: 'Game of Thrones' })).toBeVisible()
+    // Another language asks TMDB again, for its titles in that language
+    const menu = page.getByRole('dialog')
+    await page.getByRole('button', { name: 'Accessibility menu', exact: true }).click()
+    await menu.getByRole('group', { name: 'Language', exact: true }).getByRole('radio', { name: 'Español' }).check()
+    await expect.poll(() => asked.some((b) => b.action === 'discover' && b.type === 'show' && b.language === 'es')).toBe(true)
+    await menu.getByRole('group', { name: 'Idioma', exact: true }).getByRole('radio', { name: 'English' }).check()
+    await page.keyboard.press('Escape')
     await ask('whatever you like')
     await expect(section).toHaveCount(0)
   })

@@ -30,11 +30,21 @@ function minutes(match) {
 // Words, accents kept
 export const wordsOf = (request) => request.toLowerCase().split(/[^\p{L}\p{N}-]+/u).filter(Boolean)
 
+const showWords = ['show', 'shows', 'series', 'serie', 'episode', 'episodes', 'binge', 'episodios']
+const movieWords = ['movie', 'movies', 'film', 'films', 'película', 'películas']
+// Words that say nothing about what to watch
+const stopWords = new Set(['a', 'an', 'and', 'or', 'the', 'to', 'with', 'me', 'my', 'i', 'that', 'something', 'some', 'of', 'for', 'on', 'in', 'watch', 'want', 'like', 'keeps', 'can', 'whole',
+  'un', 'una', 'y', 'o', 'el', 'la', 'los', 'las', 'de', 'del', 'que', 'con', 'para', 'por', 'en', 'algo', 'me', 'mi', 'ver', 'quiero', 'toda', 'todo', 'pueda'])
+
+// The words that describe it: what's left without the length, the type and the stop words
+export const describingWords = (request) => wordsOf(request.toLowerCase().replace(below, ' ').replace(above, ' '))
+  .filter((w) => !stopWords.has(w) && !showWords.includes(w) && !movieWords.includes(w))
+
 export function readRequest(request) {
   const text = request.toLowerCase()
   const words = wordsOf(request)
-  const wantsShow = words.some((w) => ['show', 'shows', 'series', 'serie', 'episode', 'episodes', 'binge', 'episodios'].includes(w))
-  const wantsMovie = words.some((w) => ['movie', 'movies', 'film', 'films', 'película', 'películas'].includes(w))
+  const wantsShow = words.some((w) => showWords.includes(w))
+  const wantsMovie = words.some((w) => movieWords.includes(w))
   return {
     genres: Object.keys(genreWords).filter((g) => genreWords[g].some((w) => words.includes(w))),
     type: wantsShow === wantsMovie ? null : wantsShow ? 'show' : 'movie',

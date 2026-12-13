@@ -5,16 +5,15 @@ import { TmdbCredit } from '../components/TmdbCredit.jsx'
 import { describeLength } from '../data/catalog.js'
 import { MAX_REQUEST_LENGTH, askAssistant, exampleRequests } from '../data/assistant.js'
 import { notDisliked, reactedWith } from '../data/reactions.js'
-import { readRequest } from '../data/requestWords.js'
-import { discoverTmdb, genreLabels } from '../data/tmdbApi.js'
+import { genreLabels } from '../data/tmdbApi.js'
 import { authBackend } from '../lib/supabaseConfig.js'
-import { useAccessibility } from '../state/accessibilityContext.js'
 import { useAuth } from '../state/authContext.js'
 import { useLibrary } from '../state/libraryContext.js'
 import { useProfile } from '../state/profileContext.js'
 import { useCatalog } from '../state/useCatalog.js'
 import { focusFirstError } from './formUtils.js'
 import { useT } from '../state/useT.js'
+import { useTmdbDiscover } from '../state/useTmdb.js'
 
 const MAX_TMDB = 6
 
@@ -23,14 +22,14 @@ const MAX_TMDB = 6
 export function Assistant() {
   const t = useT()
   const { user } = useAuth()
-  const { language } = useAccessibility().settings
   const { profile } = useProfile()
   const { favorites, reactions } = useLibrary()
   const { titles, findTitle, isAllowed } = useCatalog()
   const [request, setRequest] = useState('')
   const [error, setError] = useState(null)
   const [asking, setAsking] = useState(false)
-  const [answer, setAnswer] = useState(null) // { request, picks, note, by, unavailable?, tmdb }
+  const [answer, setAnswer] = useState(null) // { request, picks, note, by, unavailable? }
+  const tmdbTitles = useTmdbDiscover(answer?.request, profile.maturity)
 
   const ask = async (text, form) => {
     const trimmed = text.trim()
@@ -41,12 +40,9 @@ export function Assistant() {
     setAsking(true)
     // Taste only with personalized recommendations on (Account → Privacy)
     const liked = user.preferences.personalized ? [...reactedWith(reactions, 'love', 'like'), ...[...favorites].reverse()] : []
-    const [found, tmdb] = await Promise.all([
-      askAssistant(trimmed, { profileId: profile.id, liked: [...new Set(liked)], titles: titles.filter(notDisliked(reactions)) }),
-      discoverTmdb(readRequest(trimmed), profile.maturity, language),
-    ])
+    const found = await askAssistant(trimmed, { profileId: profile.id, liked: [...new Set(liked)], titles: titles.filter(notDisliked(reactions)) })
     setAsking(false)
-    setAnswer({ request: trimmed, ...found, tmdb: tmdb ?? [] })
+    setAnswer({ request: trimmed, ...found })
   }
   const submit = (e) => {
     e.preventDefault()
@@ -59,7 +55,7 @@ export function Assistant() {
 
   // Titles the answer names that this profile can open (the function already keeps to the profile's rating)
   const picks = (answer?.picks ?? []).map((p) => ({ ...p, title: findTitle(p.id) })).filter((p) => p.title && isAllowed(p.title))
-  const fromTmdb = (answer?.tmdb ?? []).filter(isAllowed).filter(notDisliked(reactions)).filter((x) => !picks.some((p) => p.id === x.id)).slice(0, MAX_TMDB)
+  const fromTmdb = tmdbTitles.filter(isAllowed).filter(notDisliked(reactions)).filter((x) => !picks.some((p) => p.id === x.id)).slice(0, MAX_TMDB)
 
   return (
     <>
@@ -103,7 +99,8 @@ export function Assistant() {
                   ))}
                 </ol>
               )}
-              <p className="muted">{answer.note}</p>
+              {/* The function's own messages have translations; Claude's notes show as written */}
+              <p className="muted">{t(answer.note)}</p>
               <p className="assistant-by">{answer.by === 'ai' ? t('Suggested by AI (Claude, from Anthropic).') : t('Suggested by matching words, not AI.')}</p>
             </>
           )}
