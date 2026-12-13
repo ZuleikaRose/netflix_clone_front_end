@@ -70,6 +70,7 @@ export async function mockTmdb(page, { fail = false } = {}) {
     const reply = {
       lists: () => lists,
       search: () => ({ results: [matrix, thrones].filter((t) => t.title.toLowerCase().includes(body.query.toLowerCase())) }),
+      discover: () => ({ results: [inception, { ...thrones, maturity: 'TV-MA' }].filter((t) => (!body.type || t.type === body.type) && (!body.maxMinutes || t.type === 'movie')) }),
       title: () => details[`${body.type}:${body.id}`] ? { title: details[`${body.type}:${body.id}`] } : null,
       recommendations: () => ({ results: recommendations[`${body.type}:${body.id}`] ?? [] }),
       season: () => seasons[`${body.id}:${body.season}`] ? { season: seasons[`${body.id}:${body.season}`] } : { status: 404, error: 'Season not found.' },

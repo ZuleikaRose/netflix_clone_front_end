@@ -1,6 +1,7 @@
 import { authBackend, getSupabase } from '../lib/supabaseConfig.js'
 import { callFunction } from './accountApi.js'
 import { tr } from '../i18n/index.js'
+import { genreWords, readRequest, wordsOf } from './requestWords.js'
 
 // "What should I watch?". With Supabase the `assistant` Edge Function asks Claude (supabase/functions/assistant);
 // without it, or when that isn't available, matchWords() picks titles whose genres, moods and words fit the request.
@@ -15,21 +16,7 @@ export const exampleRequests = [
   'Something the whole family can watch',
 ]
 
-// Everyday words for the catalog's genres
-const genreWords = {
-  Action: ['action', 'explosive', 'fight', 'fast'],
-  Adventure: ['adventure', 'quest', 'journey', 'explore'],
-  Comedy: ['funny', 'comedy', 'laugh', 'light', 'lighthearted', 'unwind'],
-  Drama: ['drama', 'emotional', 'serious', 'moving'],
-  Family: ['family', 'kids', 'children', 'everyone', 'wholesome'],
-  Horror: ['scary', 'horror', 'creepy', 'frightening', 'spooky'],
-  Mystery: ['mystery', 'mysterious', 'guessing', 'whodunit', 'puzzle', 'detective'],
-  Romance: ['romance', 'romantic', 'love', 'date'],
-  'Sci-Fi': ['sci-fi', 'scifi', 'science', 'future', 'space', 'robots'],
-  Thriller: ['thriller', 'tense', 'suspense', 'suspenseful', 'edge', 'gripping'],
-}
 const stopWords = new Set(['a', 'an', 'and', 'the', 'to', 'with', 'me', 'my', 'i', 'that', 'something', 'some', 'of', 'for', 'on', 'in', 'watch', 'want', 'like', 'keeps', 'can', 'whole', 'under', 'than', 'less', 'hours', 'hour', 'two', 'one'])
-const numberWords = { one: 1, two: 2, three: 3 }
 
 const minutesOf = (runtime) => {
   const [, h = 0, m = 0] = /(?:(\d+)h)?\s*(?:(\d+)m)?/.exec(runtime ?? '') ?? []
@@ -37,13 +24,8 @@ const minutesOf = (runtime) => {
 }
 
 export function matchWords(request, titles) {
-  const text = request.toLowerCase()
-  const words = text.split(/[^a-z0-9-]+/).filter((w) => w && !stopWords.has(w))
-  const wantsShow = /\b(show|series|episodes?|binge)\b/.test(text)
-  const wantsMovie = /\b(movie|film)\b/.test(text)
-  // "under two hours", "under 2 hours", "less than 90 minutes"
-  const limit = /(?:under|less than)\s+(\d+|one|two|three)\s*(hours?|minutes?|mins?)/.exec(text)
-  const maxMinutes = limit ? (numberWords[limit[1]] ?? Number(limit[1])) * (limit[2].startsWith('h') ? 60 : 1) : null
+  const words = wordsOf(request).filter((w) => !stopWords.has(w))
+  const { type, maxMinutes, minMinutes } = readRequest(request)
 
   const scored = titles.map((t) => {
     const reasons = []
@@ -60,10 +42,10 @@ export function matchWords(request, titles) {
     // A request with words in it ("tense") needs a title that matches them, not just one of the right length or type
     const asked = words.filter((w) => !/^(show|series|episodes?|binge|movie|film|minutes?|mins?|\d+)$/.test(w))
     if (asked.length && score === 0) return { t, score: 0, reasons }
-    if (wantsShow) score += t.type === 'show' ? 2 : -5
-    if (wantsMovie) score += t.type === 'movie' ? 2 : -5
-    if (maxMinutes !== null) {
-      if (t.type === 'movie' && minutesOf(t.runtime) <= maxMinutes) { score += 2; reasons.push(tr('{runtime} long', { runtime: t.runtime })) }
+    if (type) score += t.type === type ? 2 : -5
+    if (maxMinutes !== null || minMinutes !== null) {
+      const length = minutesOf(t.runtime)
+      if (t.type === 'movie' && length <= (maxMinutes ?? Infinity) && length >= (minMinutes ?? 0)) { score += 2; reasons.push(tr('{runtime} long', { runtime: t.runtime })) }
       else score -= 5
     }
     return { t, score, reasons: [...new Set(reasons)] }

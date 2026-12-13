@@ -305,7 +305,9 @@ export default {
   'Suggested by AI (Claude, from Anthropic).': 'Sugerido por IA (Claude, de Anthropic).',
   'Suggested by matching words, not AI.': 'Sugerido comparando palabras, no por IA.',
   'Your request and the names of titles this profile loved or liked go to Anthropic’s AI service to choose from our catalog. Your name and email never do.': 'Tu pedido y los nombres de los títulos que a este perfil le encantaron o le gustaron se envían al servicio de IA de Anthropic para elegir de nuestro catálogo. Tu nombre y tu correo electrónico nunca se envían.',
-  'Your request go to Anthropic’s AI service to choose from our catalog. Your name and email never do.': 'Tu pedido se envía al servicio de IA de Anthropic para elegir de nuestro catálogo. Tu nombre y tu correo electrónico nunca se envían.',
+  'More from TMDB': 'Más de TMDB',
+  'Popular titles of the genre, type and length you asked for, found without AI.': 'Títulos populares del género, tipo y duración que pediste, encontrados sin IA.',
+  'Your request goes to Anthropic’s AI service to choose from our catalog. Your name and email never do.': 'Tu pedido se envía al servicio de IA de Anthropic para elegir de nuestro catálogo. Tu nombre y tu correo electrónico nunca se envían.',
   'Without the AI service, suggestions come from matching your words to our catalog.': 'Sin el servicio de IA, las sugerencias salen de comparar tus palabras con nuestro catálogo.',
   'How we use AI': 'Cómo usamos la IA',
 
