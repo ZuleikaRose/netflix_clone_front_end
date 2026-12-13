@@ -73,10 +73,10 @@ export function MemoryMatch({ titles }) {
               onClick={() => flip(i)}
             >
               <span className="memory-inner" aria-hidden="true">
-                <span className="memory-back">N</span>
+                <span className="memory-back" />
                 <span className="memory-front">
                   <img src={card.title.image} alt="" style={{ filter: card.title.tint }} />
-                  <span>{card.title.title}</span>
+                  {faceUp && <span>{card.title.title}</span>}
                 </span>
               </span>
             </button>

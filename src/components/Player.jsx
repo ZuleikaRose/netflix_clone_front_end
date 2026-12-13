@@ -442,7 +442,7 @@ export function Player({ title, startEpisode = null, onClose, party = false, onU
         {canPictureInPicture && (
           <button type="button" className="icon-button player-pip" aria-label={t('Picture in picture')} aria-pressed={pictureInPicture} aria-keyshortcuts="I" onClick={togglePictureInPicture}><Icon name="pictureInPicture" /></button>
         )}
-        <button type="button" className="icon-button player-ad" aria-label={t('Audio description')} aria-pressed={settings.audioDescription} aria-keyshortcuts="D"
+        <button type="button" className="icon-button player-ad" aria-label={`AD: ${t('Audio description')}`} aria-pressed={settings.audioDescription} aria-keyshortcuts="D"
           onClick={toggleAudioDescription}><span className="ad-mark" aria-hidden="true">AD</span></button>
         <button type="button" className="icon-button player-close" aria-label={t('Close player')} onClick={onClose}><Icon name="close" /></button>
 
