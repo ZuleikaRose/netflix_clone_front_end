@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchTmdbLists, fetchTmdbPerson, fetchTmdbRecommendations, fetchTmdbSeason, fetchTmdbTitle, searchTmdb } from '../data/tmdbApi.js'
+import { readRequest } from '../data/requestWords.js'
+import { discoverTmdb, fetchTmdbLists, fetchTmdbPerson, fetchTmdbRecommendations, fetchTmdbSeason, fetchTmdbTitle, searchTmdb } from '../data/tmdbApi.js'
 import { supabaseConfig } from '../lib/supabaseConfig.js'
 import { useAccessibility } from './accessibilityContext.js'
 
@@ -20,6 +21,20 @@ export function useTmdbLists() {
   }, [language])
   // The other language's lists until the new ones arrive, so rows don't empty out on a switch
   return found.lists
+}
+
+// TMDB titles of the genre, type and length a request asks for; [] until they arrive, and when there are none
+export function useTmdbDiscover(request, maturity) {
+  const language = useLanguage()
+  const key = request ? JSON.stringify([request, maturity, language]) : null
+  const [found, setFound] = useState({ key: null, results: [] })
+  useEffect(() => {
+    if (!key) return undefined
+    let ignore = false
+    discoverTmdb(readRequest(request), maturity, language).then((results) => { if (!ignore) setFound({ key, results: results ?? [] }) })
+    return () => { ignore = true }
+  }, [key, request, maturity, language])
+  return found.key === key ? found.results : []
 }
 
 // { results, searching }: results are null with no query, while waiting, or when TMDB isn't available

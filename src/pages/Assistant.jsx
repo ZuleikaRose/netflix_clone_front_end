@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader.jsx'
+import { TmdbCredit } from '../components/TmdbCredit.jsx'
 import { describeLength } from '../data/catalog.js'
 import { MAX_REQUEST_LENGTH, askAssistant, exampleRequests } from '../data/assistant.js'
 import { notDisliked, reactedWith } from '../data/reactions.js'
+import { genreLabels } from '../data/tmdbApi.js'
 import { authBackend } from '../lib/supabaseConfig.js'
 import { useAuth } from '../state/authContext.js'
 import { useLibrary } from '../state/libraryContext.js'
@@ -11,8 +13,12 @@ import { useProfile } from '../state/profileContext.js'
 import { useCatalog } from '../state/useCatalog.js'
 import { focusFirstError } from './formUtils.js'
 import { useT } from '../state/useT.js'
+import { useTmdbDiscover } from '../state/useTmdb.js'
 
-// /what-to-watch: ask in plain words, get up to five titles with a reason each (data/assistant.js)
+const MAX_TMDB = 6
+
+// /what-to-watch: ask in plain words, get up to five titles with a reason each (data/assistant.js), and TMDB titles of
+// the same genre, type and length. The TMDB search reads the words itself: TMDB's terms keep its data away from AI.
 export function Assistant() {
   const t = useT()
   const { user } = useAuth()
@@ -23,6 +29,7 @@ export function Assistant() {
   const [error, setError] = useState(null)
   const [asking, setAsking] = useState(false)
   const [answer, setAnswer] = useState(null) // { request, picks, note, by, unavailable? }
+  const tmdbTitles = useTmdbDiscover(answer?.request, profile.maturity)
 
   const ask = async (text, form) => {
     const trimmed = text.trim()
@@ -48,6 +55,7 @@ export function Assistant() {
 
   // Titles the answer names that this profile can open (the function already keeps to the profile's rating)
   const picks = (answer?.picks ?? []).map((p) => ({ ...p, title: findTitle(p.id) })).filter((p) => p.title && isAllowed(p.title))
+  const fromTmdb = tmdbTitles.filter(isAllowed).filter(notDisliked(reactions)).filter((x) => !picks.some((p) => p.id === x.id)).slice(0, MAX_TMDB)
 
   return (
     <>
@@ -91,17 +99,38 @@ export function Assistant() {
                   ))}
                 </ol>
               )}
-              <p className="muted">{answer.note}</p>
+              {/* The function's own messages have translations; Claude's notes show as written */}
+              <p className="muted">{t(answer.note)}</p>
               <p className="assistant-by">{answer.by === 'ai' ? t('Suggested by AI (Claude, from Anthropic).') : t('Suggested by matching words, not AI.')}</p>
             </>
           )}
         </section>
 
+        {!asking && fromTmdb.length > 0 && (
+          <section className="settings-card" aria-labelledby="assistant-tmdb-heading">
+            <h2 id="assistant-tmdb-heading">{t('More from TMDB')}</h2>
+            <p className="muted">{t('Popular titles of the genre, type and length you asked for, found without AI.')}</p>
+            <ul className="assistant-picks">
+              {fromTmdb.map((title) => (
+                <li key={title.id}>
+                  <img src={title.image} alt="" loading="lazy" />
+                  <span>
+                    <Link to={title.path} className="history-title">{title.title}</Link>
+                    <span className="muted">{[title.year, title.maturity, title.type === 'show' ? t('TV Show') : t('Movie')].filter(Boolean).join(' · ')}</span>
+                    <span>{genreLabels(title, t).join(', ')}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <TmdbCredit />
+          </section>
+        )}
+
         <p className="muted assistant-privacy">
           {authBackend === 'supabase'
             ? <>{user.preferences.personalized
               ? t('Your request and the names of titles this profile loved or liked go to Anthropic’s AI service to choose from our catalog. Your name and email never do.')
-              : t('Your request go to Anthropic’s AI service to choose from our catalog. Your name and email never do.')} </>
+              : t('Your request goes to Anthropic’s AI service to choose from our catalog. Your name and email never do.')} </>
             : <>{t('Without the AI service, suggestions come from matching your words to our catalog.')} </>}
           <Link to="/info/ai" className="inline-link">{t('How we use AI')}</Link>
         </p>

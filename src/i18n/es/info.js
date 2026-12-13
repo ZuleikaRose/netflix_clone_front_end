@@ -167,7 +167,7 @@ export default {
   'Recommendations use only your activity in this service — never data bought from third parties.': 'Las recomendaciones solo usan tu actividad en este servicio, nunca datos comprados a terceros.',
   'Your maturity rating always overrides recommendations.': 'Tu clasificación por edad siempre tiene prioridad sobre las recomendaciones.',
   'Titles you mark Not for me are never recommended to that profile.': 'Los títulos que marcas como No es para mí nunca se le recomiendan a ese perfil.',
-  'The assistant only suggests titles from our own catalog; when the AI service isn’t available, it matches your words instead and says so.': 'El asistente solo sugiere títulos de nuestro propio catálogo; cuando el servicio de IA no está disponible, busca coincidencias con tus palabras y te lo indica.',
+  'The assistant only suggests titles from our own catalog; when the AI service isn’t available, it matches your words instead and says so. The TMDB titles below its answer are found by genre, type and length, without AI, and TMDB data is never sent to the AI service.': 'El asistente solo sugiere títulos de nuestro propio catálogo; cuando el servicio de IA no está disponible, busca coincidencias con tus palabras y te lo indica. Los títulos de TMDB que aparecen debajo de su respuesta se buscan por género, tipo y duración, sin IA, y los datos de TMDB nunca se envían al servicio de IA.',
   'Opting out on Do Not Sell My Information stops any partner sharing.': 'Si te excluyes en No vender mi información, dejamos de compartir datos con socios.',
   'Manage your preferences in': 'Administra tus preferencias en',
   'or opt out of sharing on': 'o deja de compartir datos en',

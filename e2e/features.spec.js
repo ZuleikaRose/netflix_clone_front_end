@@ -125,6 +125,18 @@ test.describe('what should I watch?', () => {
     await expect(results.getByRole('link', { name: 'The Signal' })).toHaveCount(0)
     await expect(results).toContainText('Suggested by matching words, not AI.')
 
+    // A length is a limit that no amount of matching words outweighs, and is enough on its own
+    const ask = async (text) => {
+      await page.getByLabel('Your request').fill(text)
+      await page.getByRole('button', { name: 'Suggest titles' }).click()
+      return page.getByRole('region', { name: `For “${text}”` })
+    }
+    const long = await ask('A movie longer than two hours')
+    await expect(long.getByRole('link', { name: 'The Signal' })).toBeVisible()
+    await expect(long.getByRole('link', { name: 'After Dark' })).toHaveCount(0)
+    await expect(await ask('action thriller over three hours')).toContainText('Nothing matched those words.')
+    await ask('Something tense under two hours')
+
     await results.getByRole('link', { name: 'After Dark' }).click()
     await page.getByRole('heading', { name: 'AFTER DARK' }).waitFor()
     await page.getByRole('button', { name: 'Not for me' }).click()

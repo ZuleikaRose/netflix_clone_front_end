@@ -214,7 +214,7 @@ export function Home() {
               <Link to={t.path ?? `/title/${t.id}`} className={i + 1 >= 10 ? 'rank-card two-digits' : 'rank-card'} key={t.id} aria-label={`#${i + 1}: ${t.title}`}>
                 <span aria-hidden="true">{i + 1}</span>
                 <img src={t.image} alt="" style={{ filter: t.tint }} loading={t.source === 'tmdb' && i > 2 ? 'lazy' : undefined} />
-                <b aria-hidden="true">TOP<br /><em>10</em></b>
+                <b aria-hidden="true" />
               </Link>
             ))}
           </Row>

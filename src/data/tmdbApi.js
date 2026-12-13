@@ -50,6 +50,14 @@ export async function searchTmdb(query, language) {
   return data?.results ? data.results.map(withPath) : null
 }
 
+// Popular titles of the genres, type and length a request asks for (data/requestWords.js), or null when it asks for
+// none of them or TMDB can't be reached. `maturity`: the profile's, so restricted profiles get titles they may open.
+export async function discoverTmdb({ genres, type, maxMinutes, minMinutes }, maturity, language) {
+  if (!genres.length && !type && maxMinutes === null && minMinutes === null) return null
+  const data = await askTmdb({ action: 'discover', genres, type, maxMinutes, minMinutes, maturity }, language)
+  return data?.results ? data.results.map(withPath) : null
+}
+
 // Titles TMDB recommends to fans of this one, or null when TMDB can't be reached
 export async function fetchTmdbRecommendations(type, id, language) {
   const data = await askTmdb({ action: 'recommendations', type, id: Number(id) }, language)

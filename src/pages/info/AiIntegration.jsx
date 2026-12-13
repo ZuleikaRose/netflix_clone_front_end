@@ -12,7 +12,7 @@ const principles = [
   'Recommendations use only your activity in this service — never data bought from third parties.',
   'Your maturity rating always overrides recommendations.',
   'Titles you mark Not for me are never recommended to that profile.',
-  'The assistant only suggests titles from our own catalog; when the AI service isn’t available, it matches your words instead and says so.',
+  'The assistant only suggests titles from our own catalog; when the AI service isn’t available, it matches your words instead and says so. The TMDB titles below its answer are found by genre, type and length, without AI, and TMDB data is never sent to the AI service.',
   'Opting out on Do Not Sell My Information stops any partner sharing.',
 ]
 

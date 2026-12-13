@@ -318,6 +318,41 @@ test.describe('TMDB seasons and episodes', () => {
   })
 })
 
+test.describe('TMDB titles in What should I watch?', () => {
+  test.skip(!configured, 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.development.local to run these')
+
+  test('a request shows TMDB titles of its genre, type and length, and one that names none shows no TMDB section', async ({ page }) => {
+    const asked = []
+    page.on('request', (r) => { if (r.url().endsWith('/functions/v1/tmdb') && r.method() === 'POST') asked.push(r.postDataJSON()) })
+    await mockTmdb(page)
+    await signInAsDemo(page)
+    await navigateInApp(page, '/what-to-watch')
+    const ask = async (text) => {
+      await page.getByLabel('Your request').fill(text)
+      await page.getByRole('button', { name: 'Suggest titles' }).click()
+      await expect(page.getByRole('heading', { name: `For “${text}”` })).toBeVisible()
+    }
+    const section = page.getByRole('region', { name: 'More from TMDB' })
+    await ask('Something tense under two hours')
+    await expect(section.getByRole('link', { name: 'Inception' })).toHaveAttribute('href', '/tmdb/movie/27205')
+    await expect(section.getByRole('link', { name: 'Game of Thrones' })).toHaveCount(0)
+    await expect(section).toContainText('not endorsed or certified by TMDB')
+    expect(asked.find((b) => b.action === 'discover')).toMatchObject({ genres: ['Thriller'], type: null, maxMinutes: 120, minMinutes: null })
+
+    await ask('A drama series')
+    await expect(section.getByRole('link', { name: 'Game of Thrones' })).toBeVisible()
+    // Another language asks TMDB again, for its titles in that language
+    const menu = page.getByRole('dialog')
+    await page.getByRole('button', { name: 'Accessibility menu', exact: true }).click()
+    await menu.getByRole('group', { name: 'Language', exact: true }).getByRole('radio', { name: 'Español' }).check()
+    await expect.poll(() => asked.some((b) => b.action === 'discover' && b.type === 'show' && b.language === 'es')).toBe(true)
+    await menu.getByRole('group', { name: 'Idioma', exact: true }).getByRole('radio', { name: 'English' }).check()
+    await page.keyboard.press('Escape')
+    await ask('whatever you like')
+    await expect(section).toHaveCount(0)
+  })
+})
+
 test.describe('TMDB release reminders', () => {
   test.skip(!configured, 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.development.local to run these')
 

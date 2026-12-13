@@ -202,6 +202,7 @@ test.describe('video player', () => {
     // A show (outro 39–45 s): S skips it too, and Autoplay next episode counts down
     await page.getByRole('button', { name: 'Close player' }).click()
     await navigateInApp(page, '/title/night-shift')
+    await expect(page.getByRole('heading', { name: 'NIGHT SHIFT' })).toBeVisible() // not the movie's page, still showing
     await page.getByRole('button', { name: /^\s*(Resume|Play)$/ }).click()
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     await seek(page).fill('40')
