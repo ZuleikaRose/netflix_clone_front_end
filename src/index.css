@@ -254,6 +254,8 @@ svg.filled { fill: currentColor; }
 .party-picker .a11y-body { flex: 1; align-content: start; }
 .party-picker .poster-grid { grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 0; padding: 0; list-style: none; }
 .party-picker button.poster-link { padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
+.party-picker .poster img { filter: none; }
+.party-picker .poster-name { display: block; padding: 0 8px; font-family: Impact, Anton, sans-serif; font-size: 16px; line-height: 1.2; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
 .search-box { position: relative; }
 .search-popup { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; overflow: hidden; border: 1px solid #333; border-radius: 6px; background: #181818; box-shadow: 0 12px 30px #000a; }
 .search-popup ul { margin: 0; padding: 4px 0; list-style: none; }

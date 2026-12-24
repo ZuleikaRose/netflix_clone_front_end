@@ -10,10 +10,11 @@ const useLanguage = () => useAccessibility().settings.language
 // Waits for typing to pause before asking TMDB
 const SEARCH_DELAY_MS = 400
 
-// TMDB's trending and popular lists, or null until they arrive (and when TMDB isn't available)
+// TMDB's trending and popular lists: undefined until they arrive, null when TMDB isn't available (known from the
+// start without Supabase)
 export function useTmdbLists() {
   const language = useLanguage()
-  const [found, setFound] = useState({ language: null, lists: null })
+  const [found, setFound] = useState({ language: null, lists: supabaseConfig ? undefined : null })
   useEffect(() => {
     let ignore = false
     fetchTmdbLists(language).then((lists) => { if (!ignore) setFound({ language, lists }) })

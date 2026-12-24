@@ -8,26 +8,26 @@ import { useTmdbLists, useTmdbSearch } from '../state/useTmdb.js'
 import { Icon } from './Icon.jsx'
 import { TmdbCredit } from './TmdbCredit.jsx'
 
-function Choices({ titles, onPick }) {
+// One title to pick. A TMDB title shows TMDB's poster, which already carries its name. The catalog's own titles (their
+// pictures are placeholder photos) and a poster that doesn't load show the name instead, so the menu never shows a
+// missing picture.
+function Choice({ title, onPick }) {
+  const [posterFailed, setPosterFailed] = useState(false)
+  const poster = title.source === 'tmdb' && !posterFailed ? title.image : null
   return (
-    <ul className="poster-grid">
-      {titles.map((title) => {
-        const fromTmdb = title.source === 'tmdb'
-        return (
-          <li key={title.id} className="poster">
-            <button type="button" className="poster-link" aria-label={title.title} onClick={() => onPick(title)}>
-              <img src={title.image} alt="" style={{ filter: fromTmdb ? 'none' : `brightness(.72) ${title.tint}` }} loading={fromTmdb ? 'lazy' : undefined} />
-              {!fromTmdb && <span className="poster-title" aria-hidden="true">{title.title.toUpperCase()}</span>}
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <li className="poster">
+      <button type="button" className="poster-link" aria-label={title.title} onClick={() => onPick(title)}>
+        {poster
+          ? <img src={poster} alt="" loading="lazy" onError={() => setPosterFailed(true)} />
+          : <span className="poster-name" aria-hidden="true">{title.title}</span>}
+      </button>
+    </li>
   )
 }
 
-// The dialog's contents: the catalog's titles and TMDB's lists (when TMDB is available), or what matches the search.
-// Only titles within the profile's maturity setting.
+// The dialog's contents: TMDB's movies and TV shows, or what TMDB finds for the search. The catalog's own titles are
+// offered instead when TMDB has none to pick: without Supabase, when TMDB can't be reached, when the profile's
+// maturity setting hides everything it found, or when it finds nothing for the search.
 function Picker({ onClose }) {
   const t = useT()
   const { titles: catalog, isAllowed } = useCatalog()
@@ -35,15 +35,18 @@ function Picker({ onClose }) {
   const [query, setQuery] = useState('')
 
   const needle = query.trim().toLowerCase()
-  const matches = catalog.filter((title) => !needle || [title.title, ...title.cast, ...title.genres].some((s) => s.toLowerCase().includes(needle)))
-  // Nothing matches: titles spelled close to it ("nite shift"); null while asking
-  const similar = useSimilarTitles(query, catalog, Boolean(needle) && matches.length === 0)
-  const found = matches.length ? matches : similar ?? []
   const tmdbLists = useTmdbLists()
   const tmdbSearch = useTmdbSearch(query)
+  const askingTmdb = needle ? tmdbSearch.searching : tmdbLists === undefined
   const tmdbFound = needle ? tmdbSearch.results : tmdbLists && listedTitles(tmdbLists)
   const tmdb = (tmdbFound ?? []).filter(isAllowed)
-  const searching = similar === null || tmdbSearch.searching
+
+  const fromCatalog = !askingTmdb && tmdb.length === 0
+  const matches = fromCatalog ? catalog.filter((title) => !needle || [title.title, ...title.cast, ...title.genres].some((s) => s.toLowerCase().includes(needle))) : []
+  // Nothing matches: titles spelled close to it ("nite shift"); null while asking
+  const similar = useSimilarTitles(query, catalog, fromCatalog && Boolean(needle) && matches.length === 0)
+  const choices = fromCatalog ? (matches.length ? matches : similar ?? []) : tmdb
+  const searching = askingTmdb || similar === null
 
   return (
     <>
@@ -66,23 +69,23 @@ function Picker({ onClose }) {
       </div>
       <div className="a11y-body">
         <p className="sr-only" role="status">
-          {needle && !searching && (found.length + tmdb.length === 1 ? t('{count} result', { count: 1 }) : t('{count} results', { count: found.length + tmdb.length }))}
+          {needle && !searching && (choices.length === 1 ? t('{count} result', { count: 1 }) : t('{count} results', { count: choices.length }))}
         </p>
-        {needle && matches.length === 0 && found.length > 0 && <p className="muted">{t('No exact matches for “{query}”. Did you mean…', { query })}</p>}
-        {found.length > 0 && <Choices titles={found} onPick={start} />}
-        {tmdb.length > 0 && (
-          <section aria-labelledby="party-picker-tmdb">
-            <h3 id="party-picker-tmdb">{t('Movies and TV shows from TMDB')}</h3>
-            <p className="muted">{t('These play a sample clip here, not the real movie or show.')}</p>
-            <Choices titles={tmdb} onPick={start} />
-            <TmdbCredit />
-          </section>
-        )}
-        {searching && <p className="muted">{t('Searching…')}</p>}
-        {!searching && found.length + tmdb.length === 0 && (
-          <p className="muted">{needle
-            ? t('No matches for “{query}”. Try a different title, actor or genre.', { query })
-            : t('Nothing here for this profile’s maturity setting.')}</p>
+        {searching && <p className="muted">{needle ? t('Searching…') : t('Loading from TMDB…')}</p>}
+        {!searching && (
+          <>
+            {!fromCatalog && <p className="muted">{t('These play a sample clip here, not the real movie or show.')}</p>}
+            {fromCatalog && needle && matches.length === 0 && choices.length > 0 && <p className="muted">{t('No exact matches for “{query}”. Did you mean…', { query })}</p>}
+            {choices.length > 0 && (
+              <ul className="poster-grid">{choices.map((title) => <Choice key={title.id} title={title} onPick={start} />)}</ul>
+            )}
+            {!fromCatalog && <TmdbCredit />}
+            {choices.length === 0 && (
+              <p className="muted">{needle
+                ? t('No matches for “{query}”. Try a different title, actor or genre.', { query })
+                : t('Nothing here for this profile’s maturity setting.')}</p>
+            )}
+          </>
         )}
       </div>
     </>

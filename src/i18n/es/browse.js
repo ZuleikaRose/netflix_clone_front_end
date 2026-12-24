@@ -329,7 +329,6 @@ export default {
   // Watch party
   'Start a watch party': 'Iniciar Ver juntos',
   'Pick something to watch together': 'Elijan algo para ver juntos',
-  'Movies and TV shows from TMDB': 'Películas y series de TMDB',
   'These play a sample clip here, not the real movie or show.': 'Aquí reproducen un clip de muestra, no la película o serie real.',
   'This plays a sample clip, not the real movie or show.': 'Esto reproduce un clip de muestra, no la película o serie real.',
   'Where to watch it': 'Dónde verla',

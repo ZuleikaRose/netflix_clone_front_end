@@ -46,11 +46,17 @@ test('a watch party keeps members in step: play, seek, pause, chat, and who’s 
   await expect(page.getByRole('heading', { name: 'Watching now (1)' })).toBeVisible()
 })
 
+// The menu offers TMDB's titles when it has them (tmdb.spec.js). These two are about the menu without TMDB, as on the
+// in-memory build: it lists the catalog's own titles
 test('Home starts a watch party: pick a title and it opens', async ({ page }) => {
+  await mockTmdb(page, { fail: true })
   await signInAsDemo(page)
   await page.getByRole('button', { name: 'Start a watch party' }).click()
   const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
   await expect(picker).toBeVisible()
+  // By name: the catalog's placeholder photos aren't shown here
+  await expect(picker.getByText('After Dark')).toBeVisible()
+  await expect(picker.locator('img')).toHaveCount(0)
 
   // Closing it leaves you on Home, back on the button
   await picker.getByRole('button', { name: 'Close' }).click()
@@ -66,6 +72,7 @@ test('Home starts a watch party: pick a title and it opens', async ({ page }) =>
 })
 
 test('the watch party picker searches titles, people and genres', async ({ page }) => {
+  await mockTmdb(page, { fail: true })
   await signInAsDemo(page)
   await page.getByRole('button', { name: 'Start a watch party' }).click()
   const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
