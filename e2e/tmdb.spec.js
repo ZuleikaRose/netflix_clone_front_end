@@ -27,6 +27,37 @@ test.describe('TMDB titles from the tmdb Edge Function', () => {
     await expect(newRow.getByRole('link', { name: 'The Pitt' })).toHaveCount(0)
   })
 
+  test('a watch party can be for a TMDB title, listed or searched for, and a guest can join it', async ({ page, context }) => {
+    await mockTmdb(page)
+    await signInAsDemo(page)
+    const open = page.getByRole('button', { name: 'Start a watch party' })
+    await open.click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'The Premiere' })).toHaveCount(0) // not out yet
+    await expect(picker.getByText('These play a sample clip here, not the real movie or show.')).toBeVisible()
+
+    await picker.getByRole('searchbox').fill('thrones')
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toHaveCount(0)
+    await picker.getByRole('button', { name: 'Game of Thrones' }).click()
+    await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=tmdb-show-1399$/)
+    await expect(page.getByRole('heading', { name: 'Game of Thrones' })).toBeVisible()
+    // One sample clip, without made-up episodes
+    await expect(page.getByRole('group', { name: 'Episodes' })).toHaveCount(0)
+
+    const invite = new URL(await page.getByLabel('Invite link').inputValue())
+    const guest = await context.newPage()
+    await mockTmdb(guest)
+    await signInAsDemo(guest, invite.pathname + invite.search)
+    await expect(guest.getByRole('heading', { name: 'Game of Thrones' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Watching now (2)' })).toBeVisible()
+    await page.locator('.player').getByRole('button', { name: 'Play', exact: true }).click()
+    await expect.poll(() => guest.locator('.player video').evaluate((v) => !v.paused)).toBe(true)
+
+    await page.getByRole('link', { name: 'Leave the party' }).click()
+    await expect(page).toHaveURL(/\/tmdb\/show\/1399$/)
+  })
+
   test('in Spanish, TMDB pages ask the function for Spanish and show its overview; English asks without a language', async ({ page }) => {
     await mockTmdb(page)
     const asked = []

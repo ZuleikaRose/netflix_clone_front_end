@@ -244,6 +244,16 @@ svg.filled { fill: currentColor; }
 .party-chat { display: grid; gap: 8px; max-height: 260px; margin: 0 0 12px; padding: 0; overflow-y: auto; list-style: none; font-size: 14px; overflow-wrap: anywhere; }
 .party-chat-form { display: grid; gap: 4px; }
 .party > .ghost-cta { margin-top: 0; }
+/* "Start a watch party" on Home (components/PartyPicker.jsx) and title pages (PartyButton.jsx) */
+.party-button { gap: 8px; }
+.party-button svg { flex: none; width: 20px; height: 20px; }
+.detail-actions .party-button { margin-top: 0; }
+.party-picker { height: min(90vh, 760px); }
+.party-picker-search { display: grid; gap: 8px; padding: 14px 18px 12px; border-bottom: 1px solid #262626; }
+.party-picker-search p, .party-picker .a11y-body p { margin: 0; }
+.party-picker .a11y-body { flex: 1; align-content: start; }
+.party-picker .poster-grid { grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.party-picker button.poster-link { padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
 .search-box { position: relative; }
 .search-popup { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; overflow: hidden; border: 1px solid #333; border-radius: 6px; background: #181818; box-shadow: 0 12px 30px #000a; }
 .search-popup ul { margin: 0; padding: 4px 0; list-style: none; }
@@ -768,7 +778,8 @@ kbd { display: inline-block; min-width: 28px; padding: 3px 7px; border: 1px soli
 .assistant-privacy { margin: 0; font-size: 13px; line-height: 1.5; }
 .assistant-link { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-size: 14px; text-decoration: underline; }
 /* Surprise me (components/SurpriseButton.jsx): above Home's rows, beside Search's assistant link */
-.surprise-row { padding: 12px var(--gutter) 0; }
+.surprise-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px var(--gutter) 0; }
+.surprise-row > :is(.cta, .ghost-cta) { width: auto; margin-top: 0; padding: 0 16px; }
 .surprise-button { width: auto; gap: 8px; padding: 0 16px; }
 .search-helpers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .filters a.chip { display: inline-flex; align-items: center; text-decoration: none; }
@@ -893,7 +904,7 @@ html[data-a11y-stop-animations] *, html[data-a11y-stop-animations] *::before, ht
   /* Over a reading column, the title lines up with it */
   .page:has(> :is(.settings, .legal-doc, .notifications)) > .page-header { padding-inline: max(var(--gutter), calc((100% - var(--read)) / 2)); }
   .page:has(> :is(.settings, .legal-doc, .notifications)) > .page-header:has(> .icon-button) { padding-left: calc(max(var(--gutter), (100% - var(--read)) / 2) - 54px); }
-  .detail-actions .play.wide { max-width: 420px; }
+  .detail-actions :is(.play.wide, .party-button) { max-width: 420px; }
   /* Home: a wide banner, its copy on the left like a TV app */
   .filters { top: 84px; padding-inline: var(--gutter); }
   .service-banner { top: 84px; left: auto; right: var(--gutter); max-width: 460px; }

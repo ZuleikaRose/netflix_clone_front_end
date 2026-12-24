@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AddToList } from '../components/AddToList.jsx'
 import { CreditLinks } from '../components/CreditLinks.jsx'
 import { Episodes } from '../components/Episodes.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { PageHeader } from '../components/PageHeader.jsx'
+import { PartyButton } from '../components/PartyButton.jsx'
 import { Player } from '../components/Player.jsx'
 import { Preview } from '../components/Preview.jsx'
 import { Reviews } from '../components/Reviews.jsx'
@@ -20,7 +21,6 @@ import { notDisliked } from '../data/reactions.js'
 import { useLibrary } from '../state/libraryContext.js'
 import { NotFound } from './NotFound.jsx'
 import { episodeCode, findEpisode, seasonsFor } from '../data/episodes.js'
-import { invitePath, startParty } from '../data/partyApi.js'
 import { personPath, splitNames } from '../data/people.js'
 import { useT } from '../state/useT.js'
 
@@ -47,27 +47,6 @@ function CatalogEpisodes({ title, progress, onPlay }) {
       }))}
       onPlay={(e) => onPlay(e.number)}
     />
-  )
-}
-
-// Starts a watch party for this title and opens it
-function PartyButton({ title }) {
-  const t = useT()
-  const navigate = useNavigate()
-  const [error, setError] = useState(null)
-  const start = async () => {
-    setError(null)
-    try {
-      navigate(invitePath(await startParty(title.id)))
-    } catch {
-      setError(t('The watch party couldn’t be started. Please try again.'))
-    }
-  }
-  return (
-    <>
-      <button type="button" className="ghost-action" onClick={start}><Icon name="party" /><span>{t('Watch party')}</span></button>
-      {error && <p className="form-alert" role="alert">{error}</p>}
-    </>
   )
 }
 
@@ -121,6 +100,7 @@ export function TitleDetail() {
 
         <div className="detail-actions">
           <button className="play wide" onClick={() => setParams({ play: '1' }, { replace: true })}><span aria-hidden="true">▶</span> {progress[id] ? t('Resume') : t('Play')}</button>
+          <PartyButton title={title} />
           <div className="action-row">
             <button className={saved ? 'ghost-action on' : 'ghost-action'} aria-pressed={saved} onClick={() => toggleMyList(id)}>
               <Icon name={saved ? 'check' : 'plus'} /><span>{t('My List')}</span>
@@ -129,7 +109,6 @@ export function TitleDetail() {
               <Icon name="heart" filled={favorite} /><span>{t('Favorite')}</span>
             </button>
             <ShareButton title={title} />
-            <PartyButton title={title} />
           </div>
           <DownloadButton title={title} />
         </div>

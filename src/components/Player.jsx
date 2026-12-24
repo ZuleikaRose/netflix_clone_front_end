@@ -60,6 +60,8 @@ const cueText = (cue) => cue.text.replace(/<[^>]+>/g, '')
 // happens to have one)
 const isMobileDevice = () => navigator.userAgentData?.mobile === true || window.matchMedia?.('(pointer: coarse)').matches === true
 
+const skipSaving = () => {}
+
 // startEpisode (shows): play that episode from the start, unless it's the one the viewer stopped in.
 // Watch parties: `party` turns off starting by itself, resuming and the next-episode countdown (everyone moves
 // together); onUserAction(state) reports the viewer's own play, pause, seek and episode changes, and controlRef gets
@@ -68,12 +70,17 @@ export function Player({ title, startEpisode = null, onClose, party = false, onU
   const t = useT()
   const { user, setPreference } = useAuth()
   const { settings, update } = useAccessibility()
-  const { progress, saveProgress } = useLibrary()
+  const { progress, saveProgress: saveToLibrary } = useLibrary()
   const { profile } = useProfile()
   // Screen-time limits: time counts while playing; once it's up the video pauses and won't start again today
   const screenTime = useScreenTime()
   const timeUp = useRef(false)
-  const lastEpisode = episodeCount(title)
+  // A TMDB title (watch parties only) is one sample clip: no simulated episodes, and nothing saved to the profile's
+  // progress or history, as it wasn't really watched
+  const fromTmdb = title.source === 'tmdb'
+  const isShow = title.type === 'show' && !fromTmdb
+  const lastEpisode = isShow ? episodeCount(title) : 0
+  const saveProgress = fromTmdb ? skipSaving : saveToLibrary
   const [resumeFrom] = useState(() => {
     const saved = party ? null : progress[title.id] ?? null
     return startEpisode && saved?.episode !== startEpisode ? null : saved
@@ -103,7 +110,6 @@ export function Player({ title, startEpisode = null, onClose, party = false, onU
   // The latest position, kept in a ref so closing the player can still save it after the video element is gone
   const watched = useRef({ titleId: title.id, seconds: 0, duration: 0, episode: 1, savedAt: 0, ended: false, save: saveProgress })
 
-  const isShow = title.type === 'show'
   const finale = isShow && episode >= lastEpisode
   const countingDown = ended && isShow && !finale && !party && user.preferences.autoplayNext && !stayHere
   // Skip Recap (a show's second episode on) or Skip Intro while that stretch plays, and Skip Outro at the end of any

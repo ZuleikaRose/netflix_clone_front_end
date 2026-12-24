@@ -4,6 +4,7 @@ import { NotificationBell } from '../components/NotificationBell.jsx'
 import { Logo } from '../components/Logo.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { useDocumentTitle } from '../components/useDocumentTitle.js'
+import { PartyPicker } from '../components/PartyPicker.jsx'
 import { PosterCard } from '../components/PosterCard.jsx'
 import { Row } from '../components/Row.jsx'
 import { PreviewArt, PreviewToggle } from '../components/Preview.jsx'
@@ -187,8 +188,8 @@ export function Home() {
       </section>}
 
       <div className="content">
-        {/* A random title for the profile (following the TV Shows / Movies chip) */}
-        {titles.length > 0 && <div className="surprise-row"><SurpriseButton type={type} /></div>}
+        {/* A watch party, and a random title for the profile (following the TV Shows / Movies chip) */}
+        <div className="surprise-row"><PartyPicker />{titles.length > 0 && <SurpriseButton type={type} />}</div>
 
         {continueWatching.length > 0 && (
           <Row title={t('Continue Watching for {name}', { name: profile.name })}>

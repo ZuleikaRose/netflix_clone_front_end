@@ -54,7 +54,7 @@ New passwords need 13+ characters with lowercase, uppercase, a digit and a symbo
 | Reminders and the bell | With Supabase configured: New & Upcoming → Coming Soon → Remind Me; the bell lists it under Coming up and announces it on release day |
 | Viewing activity | Watch a little of anything, then Account → Viewing activity: hide entries, download a CSV, pause history or set it to delete after 90 days |
 | Custom lists | On a title page, **Add to a list** → New list; then My NetBox → My lists → the list → Share with a link, and open the link signed out (in memory, in the same tab until a reload) |
-| Watch party | On a catalog title, **Watch party**; open the invite link in a second tab and press play in either |
+| Watch party | Home (under the hero) → **Start a watch party** and pick or search for a title (TMDB's too, with Supabase configured; they play a sample clip), or press it under Play on a catalog title; open the invite link in a second tab and press play in either |
 | Search | Try `nite shift` (a typo), `mara` (a person) or `thril` (a genre); press Enter to keep a search in recent searches |
 | Install | Account → App (Chrome and Edge offer **Install NetBox**; iPhone: Share → Add to Home Screen); production builds only |
 | Surprise me | Home (under the hero) or Search: opens a random title for the profile, following the Movies / TV Shows filter |

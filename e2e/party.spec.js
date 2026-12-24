@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './test.js'
 import { signInAsDemo } from './helpers.js'
 import { mockTmdb } from './tmdbMock.js'
@@ -10,7 +11,7 @@ const playerButton = (page, name) => page.locator('.player').getByRole('button',
 
 test('a watch party keeps members in step: play, seek, pause, chat, and who’s watching', async ({ page, context }) => {
   await signInAsDemo(page, '/title/after-dark')
-  await page.getByRole('button', { name: 'Watch party' }).click()
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
   await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=after-dark$/)
   const invite = new URL(await page.getByLabel('Invite link').inputValue())
 
@@ -43,6 +44,51 @@ test('a watch party keeps members in step: play, seek, pause, chat, and who’s 
   // Leaving
   await guest.close()
   await expect(page.getByRole('heading', { name: 'Watching now (1)' })).toBeVisible()
+})
+
+test('Home starts a watch party: pick a title and it opens', async ({ page }) => {
+  await signInAsDemo(page)
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
+  const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+  await expect(picker).toBeVisible()
+
+  // Closing it leaves you on Home, back on the button
+  await picker.getByRole('button', { name: 'Close' }).click()
+  await expect(picker).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Start a watch party' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
+  const { violations } = await new AxeBuilder({ page }).include('.party-picker').analyze()
+  expect(violations).toEqual([])
+  await picker.getByRole('button', { name: 'After Dark' }).click()
+  await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=after-dark$/)
+  await expect(page.getByLabel('Invite link')).toBeVisible()
+})
+
+test('the watch party picker searches titles, people and genres', async ({ page }) => {
+  await signInAsDemo(page)
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
+  const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+  const choices = picker.getByRole('listitem')
+  await expect(picker.getByRole('button', { name: 'After Dark' })).toBeVisible()
+  const search = picker.getByRole('searchbox', { name: 'Search titles, people, genres' })
+
+  await search.fill('night shift')
+  await expect(choices).toHaveCount(1)
+  await search.fill('nite shift') // a typo
+  await expect(picker.getByText('No exact matches for “nite shift”. Did you mean…')).toBeVisible()
+  await expect(picker.getByRole('button', { name: 'Night Shift' })).toBeVisible()
+  await search.fill('zzzzzz')
+  await expect(picker.getByText('No matches for “zzzzzz”.')).toBeVisible()
+  await expect(choices).toHaveCount(0)
+
+  // Closing it clears the search
+  await picker.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
+  await expect(search).toHaveValue('')
+  await search.fill('mara quinn')
+  await choices.first().getByRole('button').click()
+  await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=/)
 })
 
 test('a party link without its party says so', async ({ page }) => {
