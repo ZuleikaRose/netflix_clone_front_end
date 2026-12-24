@@ -206,8 +206,11 @@ test('the maturity rating in Account belongs to the watching profile', async ({ 
 })
 
 test('a daily screen-time limit stops the player until a grown-up allows more time', async ({ page }) => {
-  // The player counts watched time on a timer; a fake clock skips through the half hour
-  await page.clock.install()
+  // The player counts watched time on a timer; a fake clock skips through the half hour. It starts at noon: started
+  // late in the evening, the half hour would run past midnight into the next day's allowance
+  const noon = new Date()
+  noon.setHours(12, 0, 0, 0)
+  await page.clock.install({ time: noon })
   const accountPassword = await demoPassword(page)
   await navigateInApp(page, '/profiles')
   await page.getByRole('button', { name: 'Manage profiles' }).click()
