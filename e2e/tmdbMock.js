@@ -86,3 +86,15 @@ export async function mockTmdb(page, { fail = false } = {}) {
     return reply ? route.fulfill({ headers: cors, json: reply }) : route.fulfill({ status: 404, headers: cors, json: { error: 'Title not found.' } })
   })
 }
+
+// TMDB takes its time: no call is answered until the returned function is called. From then on the mock set before
+// this one answers, starting with the calls that were kept waiting.
+export async function holdTmdb(page) {
+  const waiting = []
+  let answering = false
+  await page.route(tmdbEndpoint, (route) => (answering ? route.fallback() : waiting.push(route)))
+  return async () => {
+    answering = true
+    await Promise.all(waiting.map((route) => route.fallback()))
+  }
+}

@@ -8,6 +8,9 @@ import { useTmdbLists, useTmdbSearch } from '../state/useTmdb.js'
 import { Icon } from './Icon.jsx'
 import { TmdbCredit } from './TmdbCredit.jsx'
 
+// How long the menu waits for TMDB before it lists the catalog's own titles instead
+const TMDB_MAX_WAIT_MS = 8000
+
 // One title to pick. A TMDB title shows TMDB's poster, which already carries its name. The catalog's own titles (their
 // pictures are placeholder photos) and a poster that doesn't load show the name instead, so the menu never shows a
 // missing picture.
@@ -26,8 +29,8 @@ function Choice({ title, onPick }) {
 }
 
 // The dialog's contents: TMDB's movies and TV shows, or what TMDB finds for the search. The catalog's own titles are
-// offered instead when TMDB has none to pick: without Supabase, when TMDB can't be reached, when the profile's
-// maturity setting hides everything it found, or when it finds nothing for the search.
+// offered instead when TMDB has none to pick: without Supabase, when TMDB can't be reached or takes too long to
+// answer, when the profile's maturity setting hides everything it found, or when it finds nothing for the search.
 function Picker({ onClose }) {
   const t = useT()
   const { titles: catalog, isAllowed } = useCatalog()
@@ -35,8 +38,8 @@ function Picker({ onClose }) {
   const [query, setQuery] = useState('')
 
   const needle = query.trim().toLowerCase()
-  const tmdbLists = useTmdbLists()
-  const tmdbSearch = useTmdbSearch(query)
+  const tmdbLists = useTmdbLists(TMDB_MAX_WAIT_MS)
+  const tmdbSearch = useTmdbSearch(query, TMDB_MAX_WAIT_MS)
   const askingTmdb = needle ? tmdbSearch.searching : tmdbLists === undefined
   const tmdbFound = needle ? tmdbSearch.results : tmdbLists && listedTitles(tmdbLists)
   const tmdb = (tmdbFound ?? []).filter(isAllowed)
