@@ -89,18 +89,22 @@ test.describe('TMDB titles from the tmdb Edge Function', () => {
     await expect(picker.getByText('After Dark')).toBeVisible()
     await expect(picker.locator('img')).toHaveCount(0)
 
-    // A search TMDB doesn't answer goes on the same way
-    await picker.getByRole('searchbox').fill('lantern')
+    // A search TMDB doesn't answer goes on the same way. "the": Behind the Glass here, The Matrix on TMDB
+    await picker.getByRole('searchbox').fill('the')
     await expect(picker.getByText('Searching…')).toBeVisible()
     await page.clock.runFor(10_000)
-    await expect(picker.getByRole('listitem')).toHaveCount(1)
-    await expect(picker.getByText('Lantern Island')).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'Behind the Glass' })).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(0)
 
-    // TMDB answers after all (Home, behind the menu, gets its rows). The titles on offer aren't swapped under the
-    // person choosing; the next time the menu opens, they are TMDB's
+    // TMDB answers after all: Home, behind the menu, gets its rows, and the search its match. The titles on offer
+    // aren't swapped under the person choosing; the next time the menu opens, they are TMDB's
+    const lateSearch = page.waitForResponse((response) => response.url().includes('/functions/v1/tmdb') && response.request().postDataJSON()?.action === 'search')
     await answer()
+    await lateSearch
     await expect(page.getByText('Trending Movies on TMDB')).toHaveCount(1)
-    await expect(picker.getByText('Lantern Island')).toBeVisible()
+    await page.clock.runFor(1_000)
+    await expect(picker.getByRole('button', { name: 'Behind the Glass' })).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'The Matrix' })).toHaveCount(0)
     await picker.getByRole('searchbox').fill('')
     await expect(picker.getByText('After Dark')).toBeVisible()
     await expect(picker.locator('img')).toHaveCount(0)
