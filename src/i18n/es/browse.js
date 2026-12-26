@@ -327,6 +327,13 @@ export default {
   '{count} downloads · {size}. Sample clips shared by several titles are stored once.': '{count} descargas · {size}. Los clips de muestra que comparten varios títulos se guardan una sola vez.',
 
   // Watch party
+  'Start a watch party': 'Iniciar Ver juntos',
+  'Pick something to watch together': 'Elijan algo para ver juntos',
+  'These play a sample clip here, not the real movie or show.': 'Aquí reproducen un clip de muestra, no la película o serie real.',
+  'This plays a sample clip, not the real movie or show.': 'Esto reproduce un clip de muestra, no la película o serie real.',
+  'Where to watch it': 'Dónde verla',
+  'Searching…': 'Buscando…',
+  'You’ll get a link to invite friends.': 'Recibirás un enlace para invitar a tus amigos.',
   '{name} started episode {episode}': '{name} empezó el episodio {episode}',
   '{name} played at {time}': '{name} reprodujo en {time}',
   '{name} paused at {time}': '{name} pausó en {time}',

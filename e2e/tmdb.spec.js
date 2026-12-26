@@ -1,7 +1,7 @@
 import { expect, test } from './test.js'
 import { navigateInApp, signInAsDemo } from './helpers.js'
 import { supabaseConfigured as configured } from './ports.js'
-import { mockTmdb, premiere, thrones } from './tmdbMock.js'
+import { holdTmdb, mockTmdb, premiere, thrones } from './tmdbMock.js'
 
 // The `tmdb` Edge Function is mocked (e2e/tmdbMock.js), so these don't depend on TMDB's data or use up its quota
 
@@ -25,6 +25,106 @@ test.describe('TMDB titles from the tmdb Edge Function', () => {
     await expect(page.getByRole('heading', { name: 'Trending TV Shows on TMDB' })).toHaveCount(0)
     await expect(newRow.getByRole('link', { name: 'The Odyssey' })).toBeVisible()
     await expect(newRow.getByRole('link', { name: 'The Pitt' })).toHaveCount(0)
+  })
+
+  test('a watch party can be for a TMDB title, listed or searched for, and a guest can join it', async ({ page, context }) => {
+    await mockTmdb(page)
+    await signInAsDemo(page)
+    const open = page.getByRole('button', { name: 'Start a watch party' })
+    await open.click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'The Premiere' })).toHaveCount(0) // not out yet
+    await expect(picker.getByText('These play a sample clip here, not the real movie or show.')).toBeVisible()
+    // TMDB's titles only, each with the poster TMDB sent for it
+    await expect(picker.getByRole('button', { name: 'After Dark' })).toHaveCount(0)
+    await expect(picker.getByRole('listitem')).toHaveCount(6)
+    expect(await picker.locator('img').evaluateAll((posters) => posters.map((img) => img.getAttribute('src')))).toEqual(Array(6).fill('/favicon.svg'))
+    await expect(picker.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')).toBeVisible()
+
+    await picker.getByRole('searchbox').fill('thrones')
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toHaveCount(0)
+    await picker.getByRole('button', { name: 'Game of Thrones' }).click()
+    await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=tmdb-show-1399$/)
+    await expect(page.getByRole('heading', { name: 'Game of Thrones' })).toBeVisible()
+    // One sample clip, without made-up episodes
+    await expect(page.getByRole('group', { name: 'Episodes' })).toHaveCount(0)
+
+    const invite = new URL(await page.getByLabel('Invite link').inputValue())
+    const guest = await context.newPage()
+    await mockTmdb(guest)
+    await signInAsDemo(guest, invite.pathname + invite.search)
+    await expect(guest.getByRole('heading', { name: 'Game of Thrones' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Watching now (2)' })).toBeVisible()
+    await page.locator('.player').getByRole('button', { name: 'Play', exact: true }).click()
+    await expect.poll(() => guest.locator('.player video').evaluate((v) => !v.paused)).toBe(true)
+
+    await page.getByRole('link', { name: 'Leave the party' }).click()
+    await expect(page).toHaveURL(/\/tmdb\/show\/1399$/)
+  })
+
+  test('the watch party menu shows a title’s name when its poster doesn’t load', async ({ page }) => {
+    // Every poster answers with something that isn't a picture
+    await page.route('**/favicon.svg', (route) => route.fulfill({ contentType: 'image/png', body: 'not a picture' }))
+    await signInAsDemo(page)
+    await page.getByRole('button', { name: 'Start a watch party' }).click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await expect(picker.locator('.poster-name', { hasText: 'The Odyssey' })).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(0)
+    await picker.getByRole('button', { name: 'The Odyssey' }).click()
+    await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}\?t=tmdb-movie-1033462$/)
+  })
+
+  test('the watch party menu doesn’t wait long for TMDB: it lists the catalog’s own titles instead', async ({ page }) => {
+    const answer = await holdTmdb(page)
+    // A fake clock skips the wait
+    await page.clock.install()
+    await signInAsDemo(page)
+    const open = page.getByRole('button', { name: 'Start a watch party' })
+    await open.click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await expect(picker.getByText('Loading from TMDB…')).toBeVisible()
+    await expect(picker.getByRole('listitem')).toHaveCount(0)
+    await page.clock.runFor(10_000)
+    await expect(picker.getByText('After Dark')).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(0)
+
+    // A search TMDB doesn't answer goes on the same way. "the": Behind the Glass here, The Matrix on TMDB
+    await picker.getByRole('searchbox').fill('the')
+    await expect(picker.getByText('Searching…')).toBeVisible()
+    await page.clock.runFor(10_000)
+    await expect(picker.getByRole('button', { name: 'Behind the Glass' })).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(0)
+
+    // TMDB answers after all: Home, behind the menu, gets its rows, and the search its match. The titles on offer
+    // aren't swapped under the person choosing; the next time the menu opens, they are TMDB's
+    const lateSearch = page.waitForResponse((response) => response.url().includes('/functions/v1/tmdb') && response.request().postDataJSON()?.action === 'search')
+    await answer()
+    await lateSearch
+    await expect(page.getByText('Trending Movies on TMDB')).toHaveCount(1)
+    await page.clock.runFor(1_000)
+    await expect(picker.getByRole('button', { name: 'Behind the Glass' })).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'The Matrix' })).toHaveCount(0)
+    await picker.getByRole('searchbox').fill('')
+    await expect(picker.getByText('After Dark')).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(0)
+    await picker.getByRole('button', { name: 'Close' }).click()
+    await open.click()
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toBeVisible()
+    await expect(picker.locator('img')).toHaveCount(6)
+  })
+
+  test('the watch party menu lists the catalog’s own titles, by name, when the profile’s setting hides TMDB’s', async ({ page }) => {
+    await signInAsDemo(page)
+    await navigateInApp(page, '/account')
+    await page.getByLabel('Maturity rating').selectOption('kids')
+    await navigateInApp(page, '/')
+    await page.getByRole('button', { name: 'Start a watch party' }).click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await expect(picker.getByRole('button', { name: 'Lantern Island' })).toBeVisible()
+    await expect(picker.getByRole('button', { name: 'The Odyssey' })).toHaveCount(0) // PG-13
+    await expect(picker.locator('img')).toHaveCount(0)
+    await expect(picker.getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')).toHaveCount(0)
   })
 
   test('in Spanish, TMDB pages ask the function for Spanish and show its overview; English asks without a language', async ({ page }) => {

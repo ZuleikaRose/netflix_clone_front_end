@@ -4,6 +4,12 @@ import { callFunction } from './accountApi.js'
 // TMDB titles open on their own route (/tmdb/:type/:tmdbId), not the catalog's /title/:id
 const withPath = (title) => ({ ...title, path: `/tmdb/${title.type}/${title.tmdbId}` })
 
+// The TMDB type and number in a TMDB title's id ("tmdb-movie-603"), or null for a catalog title
+export function parseTmdbId(id) {
+  const [, type, tmdbId] = /^tmdb-(movie|show)-(\d+)$/.exec(id ?? '') ?? []
+  return type ? { type, tmdbId } : null
+}
+
 // One request per question (and interface language) per page load. `language` 'es' asks for TMDB's Spanish
 // titles and overviews; English sends no language, as before. Resolves to the `tmdb` Edge Function's data, { error } when it fails (failed
 // requests are forgotten, so the next visit tries again) or null without Supabase; TMDB sections then simply don't show.

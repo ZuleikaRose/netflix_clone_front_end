@@ -10,15 +10,27 @@ const useLanguage = () => useAccessibility().settings.language
 // Waits for typing to pause before asking TMDB
 const SEARCH_DELAY_MS = 400
 
-// TMDB's trending and popular lists, or null until they arrive (and when TMDB isn't available)
-export function useTmdbLists() {
+// `asked`'s answer, or null when it hasn't come after maxWaitMs (or can't be read): TMDB then counts as not available
+// for this ask, even if the answer comes later. Without a maxWaitMs it waits as long as the answer takes.
+function answerWithin(asked, maxWaitMs) {
+  if (!maxWaitMs) return asked
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, maxWaitMs, null)
+    const settle = (answer) => { clearTimeout(timer); resolve(answer) }
+    asked.then(settle, () => settle(null))
+  })
+}
+
+// TMDB's trending and popular lists: undefined until they arrive, null when TMDB isn't available (known from the
+// start without Supabase). maxWaitMs: for a caller that shows something else when TMDB takes longer than that.
+export function useTmdbLists(maxWaitMs) {
   const language = useLanguage()
-  const [found, setFound] = useState({ language: null, lists: null })
+  const [found, setFound] = useState({ language: null, lists: supabaseConfig ? undefined : null })
   useEffect(() => {
     let ignore = false
-    fetchTmdbLists(language).then((lists) => { if (!ignore) setFound({ language, lists }) })
+    answerWithin(fetchTmdbLists(language), maxWaitMs).then((lists) => { if (!ignore) setFound({ language, lists }) })
     return () => { ignore = true }
-  }, [language])
+  }, [language, maxWaitMs])
   // The other language's lists until the new ones arrive, so rows don't empty out on a switch
   return found.lists
 }
@@ -38,8 +50,8 @@ export function useTmdbDiscover(request, maturity) {
 }
 
 // { results, searching }: results are null with no query, while waiting, or when TMDB isn't available
-// (without Supabase there's no `tmdb` function to ask, so it never reports searching)
-export function useTmdbSearch(query) {
+// (without Supabase there's no `tmdb` function to ask, so it never reports searching). maxWaitMs: as for the lists.
+export function useTmdbSearch(query, maxWaitMs) {
   const q = supabaseConfig ? query.trim() : ''
   const language = useLanguage()
   const [found, setFound] = useState({ query: '', language: null, results: null })
@@ -47,10 +59,10 @@ export function useTmdbSearch(query) {
     if (!q) return undefined
     let ignore = false
     const timer = setTimeout(() => {
-      searchTmdb(q, language).then((results) => { if (!ignore) setFound({ query: q, language, results }) })
+      answerWithin(searchTmdb(q, language), maxWaitMs).then((results) => { if (!ignore) setFound({ query: q, language, results }) })
     }, SEARCH_DELAY_MS)
     return () => { ignore = true; clearTimeout(timer) }
-  }, [q, language])
+  }, [q, language, maxWaitMs])
   const current = Boolean(q) && found.query === q && found.language === language
   return { results: current ? found.results : null, searching: Boolean(q) && !current }
 }

@@ -5,9 +5,11 @@ import { PageHeader } from '../components/PageHeader.jsx'
 import { Player } from '../components/Player.jsx'
 import { useCopyToClipboard } from '../components/useCopyToClipboard.js'
 import { invitePath, joinParty } from '../data/partyApi.js'
+import { parseTmdbId } from '../data/tmdbApi.js'
 import { useProfile } from '../state/profileContext.js'
 import { useCatalog } from '../state/useCatalog.js'
 import { usePartyChannel } from '../state/usePartyChannel.js'
+import { useTmdbTitle } from '../state/useTmdb.js'
 import { useT } from '../state/useT.js'
 import { tr } from '../i18n/index.js'
 
@@ -93,18 +95,20 @@ function Party({ party, title }) {
     setMessages((all) => [...all, message].slice(-MAX_CHAT))
     send('chat', message)
   }
+  const titlePath = title.path ?? `/title/${title.id}`
   const link = `${window.location.origin}${invitePath(party)}`
 
   return (
     <>
       <PageHeader title={t('Watch party')} back />
-      <Player title={title} party onUserAction={shareState} controlRef={control} onClose={() => navigate(`/title/${title.id}`)} />
+      <Player title={title} party onUserAction={shareState} controlRef={control} onClose={() => navigate(titlePath)} />
       <div className="settings party">
         <section className="settings-card" aria-labelledby="party-heading">
           <h2 id="party-heading">{title.title}</h2>
           <p className="muted">
             {party.host ? `${t('Hosted by {name}.', { name: party.host })} ` : ''}{t('Play, pause and skip happen for everyone. Starts paused: press play when you’re all here.')}
           </p>
+          {title.source === 'tmdb' && <p className="muted">{t('This plays a sample clip, not the real movie or show.')} <Link to={titlePath} className="inline-link">{t('Where to watch it')}</Link></p>}
           <p className="party-activity" role="status">{activity}</p>
           {channel.status === 'failed' && <p className="form-alert" role="alert">{t('The party connection was lost. Reload the page to rejoin.')}</p>}
         </section>
@@ -123,7 +127,7 @@ function Party({ party, title }) {
         </section>
 
         <Chat messages={messages} onSend={sendChat} />
-        <Link to={`/title/${title.id}`} className="ghost-cta">{t('Leave the party')}</Link>
+        <Link to={titlePath} className="ghost-cta">{t('Leave the party')}</Link>
       </div>
     </>
   )
@@ -147,17 +151,22 @@ export function WatchParty() {
   }, [code, titleFromLink])
 
   const ready = joined.code === code
-  const title = joined.party ? findTitle(joined.party.titleId) : null
-  if (!ready || joined.error || !title || !isAllowed(title)) {
-    const message = !ready ? t('Joining the watch party…')
+  const known = joined.party ? findTitle(joined.party.titleId) : null
+  // A guest's app may not have the TMDB title the host picked: ask TMDB for it
+  const tmdbId = ready && joined.party && !known ? parseTmdbId(joined.party.titleId) : null
+  const fromTmdb = useTmdbTitle(tmdbId?.type, tmdbId?.tmdbId)
+  const title = known ?? (tmdbId ? fromTmdb.title : null)
+  const loading = !ready || (tmdbId && fromTmdb.status === 'loading')
+  if (loading || joined.error || !title || !isAllowed(title)) {
+    const message = loading ? t('Joining the watch party…')
       : joined.error != null ? t(joined.error)
         : !title ? t('This watch party’s title isn’t available.') : t('{title} is above this profile’s maturity setting.', { title: title.title })
     return (
       <>
         <PageHeader title={t('Watch party')} back />
-        <div className="empty" role={ready ? 'alert' : 'status'}>
+        <div className="empty" role={loading ? 'status' : 'alert'}>
           <p>{message}</p>
-          {ready && <Link to="/" className="play wide">{t('Go Home')}</Link>}
+          {!loading && <Link to="/" className="play wide">{t('Go Home')}</Link>}
         </div>
       </>
     )

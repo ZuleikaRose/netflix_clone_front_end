@@ -1,5 +1,6 @@
 import { expect, test } from './test.js'
 import { navigateInApp, signInAsDemo } from './helpers.js'
+import { supabaseConfigured as configured } from './ports.js'
 
 // Search: typo-tolerant matches, suggestions while typing and recent searches (in-memory build: the same trigram
 // comparison as the database's search_titles())
@@ -60,4 +61,40 @@ test('recent searches come back in an empty search box until cleared', async ({ 
   await page.getByRole('button', { name: 'Clear recent searches' }).click()
   await searchBox(page).click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
+})
+
+test.describe('with Supabase, where the database compares the spellings (search_titles)', () => {
+  test.skip(!configured, 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.development.local to run these')
+
+  test('a misspelled title is looked up once, however long the answer stays on screen', async ({ page }) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    let lookups = 0
+    await page.route('**/rest/v1/rpc/search_titles', (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+      lookups += 1
+      return route.fulfill({ headers: cors, json: [{ id: 'night-shift' }] })
+    })
+    await searchBox(page).fill('nite shift')
+    const similar = page.locator('section', { has: page.getByRole('heading', { name: /Did you mean/ }) })
+    await expect(similar.getByRole('link', { name: 'Night Shift' })).toBeVisible()
+    // Long enough for several more lookups, if showing the answer asked again
+    await page.waitForTimeout(1_500)
+    expect(lookups).toBe(1)
+
+    // The watch party menu's search asks the same way
+    await navigateInApp(page, '/')
+    await page.getByRole('button', { name: 'Start a watch party' }).click()
+    const picker = page.getByRole('dialog', { name: 'Pick something to watch together' })
+    await picker.getByRole('searchbox').fill('nite shift')
+    await expect(picker.getByRole('button', { name: 'Night Shift' })).toBeVisible()
+    await page.waitForTimeout(1_500)
+    expect(lookups).toBe(2)
+  })
+
+  test('when the database can’t be reached, the app compares the spellings itself', async ({ page }) => {
+    await page.route('**/rest/v1/rpc/search_titles', (route) => route.abort('internetdisconnected'))
+    await searchBox(page).fill('nite shift')
+    const similar = page.locator('section', { has: page.getByRole('heading', { name: /Did you mean/ }) })
+    await expect(similar.getByRole('link', { name: 'Night Shift' })).toBeVisible()
+  })
 })

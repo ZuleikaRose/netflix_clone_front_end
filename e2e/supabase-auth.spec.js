@@ -227,7 +227,7 @@ test('title pages show members’ reviews from the database; a list shared by li
 
 test('a watch party runs over a private Realtime channel that only its members can join', async ({ page, context }) => {
   await signInAsDemo(page, '/title/after-dark')
-  await page.getByRole('button', { name: 'Watch party' }).click()
+  await page.getByRole('button', { name: 'Start a watch party' }).click()
   await expect(page).toHaveURL(/\/party\/[0-9a-f]{10}$/)
   await expect(page.getByRole('heading', { name: 'Watching now (1)' })).toBeVisible()
   const invite = await page.getByLabel('Invite link').inputValue()
